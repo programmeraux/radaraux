@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Araguaína</title>
+<meta name="description" content="O que cada vereador de Araguaína-TO propôs desde a posse, contado a partir dos dados públicos da Câmara Municipal: busca por bairro e rua, mapa, pedidos repetidos e um crachá por vereador.">
+<style>
+@font-face{font-family:"Literata";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/literata-latin.woff2) format("woff2")}
+/* VOICE civic data desk: direto, conferível, sem adjetivo
+   IDEA o placar da Câmara: um radar que varre a cidade e conta cada proposta
+   PICTURE radar vermelho com o mapa real de Araguaína (vias, rios) e os bairros mais citados no lugar certo
+   COLOUR azul profundo do Tocantins, radar vermelho, amarelo-sol de destaque, branco; noite em azul quase preto
+   TYPE só Literata, hospedada com a página: 600 nos títulos e números, 400 no texto
+   LAYOUT faixa azul com título, contador e radar; depois busca, repetidos, grupos e crachás em largura total; no celular empilha título, contador, radar */
+:root{color-scheme:light dark;--font:"Literata",serif;--bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#0f1a2e,#e8edf6);--mut:light-dark(#4a5873,#9fb0cc);--line:light-dark(#dbe2ee,#22304a);--card:light-dark(#f3f6fb,#121c30);--blue:#0b3f9a;--g0:light-dark(#0b3f9a,#8fb4ff);--deep:light-dark(#082f74,#06142e);--sun:#ffc20e;--sunink:#2b2100;--red:light-dark(#c4281c,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.5;font-weight:400;overflow-x:clip}
+p{max-width:75ch}
+h1,h2,h3,.num{font-family:var(--font);font-weight:600;letter-spacing:-.01em;line-height:1.08;margin:0}
+.num{font-variant-numeric:tabular-nums}
+h2{font-size:clamp(30px,4.4vw,46px);font-weight:600;text-wrap:balance}
+h3{font-size:22px;font-weight:600}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mut);max-width:62ch;margin:10px 0 22px}
+.hero{background:var(--deep);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.live{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:#cfe0ff}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px #ffc20e33}
+.hero h1{font-size:clamp(50px,7.5vw,86px);font-weight:600;margin:10px 0 8px}
+.hero p{margin:0 0 22px;color:#dce7ff;max-width:46ch;font-size:17px}
+.meter{background:#ffffff12;border:1px solid #ffffff26;border-radius:14px;padding:18px 20px}
+.meter small{display:block;color:#cfe0ff;font-size:14px}
+.meter .num{font-size:clamp(30px,4.4vw,56px);font-weight:600;color:var(--sun);font-variant-numeric:tabular-nums;white-space:nowrap;margin:4px 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.stats div{background:#fff;color:#0f1a2e;border-radius:12px;padding:12px 14px}
+.stats .num{font-size:32px;font-weight:600;color:var(--blue)}
+.stats span{display:block;font-size:13px;color:#4a5873;line-height:1.3}
+.upd{font-size:13px;color:#b9cbef;margin-top:12px}
+.fig{position:relative;aspect-ratio:1;max-height:400px;width:100%}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig .rk{font:600 14px var(--font);fill:var(--sunink)}
+.fig .road{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.fig .water{fill:none;stroke:#ffd0c8;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.credit{font-size:13px;color:#b9cbef;margin-top:4px}
+.legend{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;font-size:14px;counter-reset:r}
+.legend li{display:flex;gap:8px;align-items:baseline;border-bottom:1px solid #ffffff1f;padding:5px 0;cursor:pointer}
+.legend li::before{counter-increment:r;content:counter(r);font:600 14px var(--font);color:var(--sun);width:1.4em;flex:none}
+.legend li span{flex:1;color:#fff}
+.legend li b{font-variant-numeric:tabular-nums;color:#cfe0ff}
+.sweep{transform-origin:center;animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sweep{animation:none}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.search{display:flex;gap:10px;flex-wrap:wrap}
+input,select{font:16px var(--font);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:46px;padding:0 14px}
+input:focus-visible,select:focus-visible,button:focus-visible,.chip:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#q{flex:1 1 280px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.chip,button{font:600 15px var(--font);border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+button.solid{background:var(--sun);border-color:var(--sun);color:var(--sunink)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.big{font-size:clamp(44px,6vw,64px);font-weight:600;color:var(--g0)}
+.rows{list-style:none;margin:10px 0 0;padding:0}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:6px 0;font-size:15px}
+.rows .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line)}
+.rows .bar i{display:block;height:100%;border-radius:3px;background:var(--g0)}
+.rows b{font-variant-numeric:tabular-nums}
+.k{font-size:13px;font-weight:700;color:var(--mut)}
+.list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.item p{margin:0 0 8px;font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut);align-items:center}
+.tag{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 8px;color:var(--ink);font-weight:600}
+.more{margin-top:14px}
+.lhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:28px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;gap:3px;background:var(--bg)}
+.seg button{border:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.mapwrap{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fig2{position:relative;height:clamp(380px,62vw,640px)}
+.fig2 svg{position:absolute;inset:0;width:100%;height:100%}
+.fig2 .road{fill:none;stroke:var(--mut);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.fig2 .water{fill:none;stroke:#4f9fe0;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.fig2 .bub{cursor:pointer}
+.fig2 .bub circle{fill:var(--red);fill-opacity:.5;stroke:var(--red);stroke-width:1.5}
+.fig2 .bub:hover circle,.fig2 .bub:focus circle{fill-opacity:.8}
+.fig2 .bub.sel circle{fill:var(--sun);fill-opacity:.85;stroke:#7a5a00}
+.fig2 .ml{font:600 13px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;pointer-events:none}
+.mapnote{font-size:15px;color:var(--mut);margin:10px 4px 2px}
+.reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:8px}
+.rep{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:4px}
+.rep .num{font-size:44px;font-weight:600;color:var(--red)}
+.rep .num small{font-size:16px;margin-left:6px;color:var(--mut)}
+.rep h3{font-size:20px}
+.rep button{margin-top:auto;align-self:flex-start}
+.rep ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.note{font-size:14px;color:var(--mut);margin-top:12px}
+.groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:8px}
+.g{border-radius:14px;padding:16px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.g .num{font-size:40px;font-weight:600}
+.g strong{font-size:16px}
+.g span{font-size:14px;color:var(--mut)}
+.g.on{outline:3px solid var(--sun)}
+.split{height:16px;display:flex;border-radius:8px;overflow:hidden;margin:14px 0 4px}
+.split i{display:block}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.tools input{flex:1 1 220px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.vc{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.vc header{background:var(--blue);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.av{width:64px;height:64px;border-radius:50%;background:var(--sun);color:var(--sunink);display:grid;place-items:center;font:600 21px var(--font);flex:none;overflow:hidden;border:3px solid var(--sun)}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.vc h3{font-size:21px}
+.vc header span{font-size:13px;color:#d6e3ff}
+.vc .body{padding:12px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.vc .tot{display:flex;align-items:baseline;gap:8px}
+.vc .tot .num{font-size:36px;font-weight:600}
+.vc button.row{display:flex;justify-content:space-between;border-radius:8px;border:0;border-bottom:1px solid var(--line);background:none;padding:0 4px;min-height:38px;font-weight:500}
+.vc button.row b{font-variant-numeric:tabular-nums}
+.foot{background:var(--deep);color:#dce7ff}
+.foot a{color:#fff}
+.foot .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.foot h3{color:var(--sun);margin-bottom:6px}
+.foot p{font-size:15px;margin:0 0 10px}
+code{background:#ffffff1a;padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+#load{font-size:15px;color:var(--mut)}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.groups{grid-template-columns:repeat(2,minmax(0,1fr))}.foot .cols{grid-template-columns:1fr}}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="band hero">
+ <div class="wrap">
+  <div>
+   <span class="live"><i></i><span id="fresh">Carregando os dados da Câmara…</span></span>
+   <h1>Radar Araguaína</h1>
+   <p>O que cada vereador de Araguaína-TO propôs desde a posse, contado proposta por proposta a partir dos dados públicos da Câmara.</p>
+   <div class="meter">
+    <small>Salário pago aos 19 vereadores desde a posse</small>
+    <div class="num" id="money">R$ 0,00</div>
+    <small id="moneyNote">e subindo agora</small>
+   </div>
+   <div class="stats" id="stats"></div>
+  </div>
+  <figure style="margin:0"><div class="fig" aria-label="Radar com os bairros mais citados nos pedidos"><svg id="radar"></svg></div><figcaption class="upd">Os 10 bairros mais citados nas propostas, no lugar onde ficam no mapa da cidade. Toque para ver.</figcaption><ol class="legend" id="legend"></ol><div class="credit">Mapa: © colaboradores do OpenStreetMap</div></figure>
+ </div>
+</header>
+
+<main>
+<section class="band" id="explorar">
+ <div class="wrap">
+  <h2>O que pediram pelo seu bairro?</h2>
+  <p class="lead">Digite o bairro, a rua ou qualquer palavra. Sem nada digitado, você vê a cidade inteira.</p>
+  <div class="panel">
+   <div class="search">
+    <input id="q" type="search" placeholder="Ex.: Setor Cimba, Avenida Filadélfia, quebra-mola" autocomplete="off" aria-label="Buscar bairro, rua ou palavra">
+    <select id="fv" aria-label="Filtrar por vereador"><option value="">Todos os vereadores</option></select>
+    <button id="clear">Limpar</button>
+   </div>
+   <div class="chips" id="bchips"></div>
+   <div class="chips" id="gchips"></div>
+  </div>
+  <p id="load">Baixando as propostas…</p>
+  <div class="grid3">
+   <div class="panel"><div class="k" id="totLabel">propostas</div><div class="num big" id="tot">0</div><div class="k" id="totSub"></div></div>
+   <div class="panel"><div class="k">Quem mais propôs</div><ul class="rows" id="topV"></ul></div>
+   <div class="panel"><div class="k">O que mais pedem</div><ul class="rows" id="topT"></ul></div>
+  </div>
+  <div class="lhead">
+   <h3 id="lTitle">As propostas mais recentes</h3>
+   <div class="seg" role="group" aria-label="Como ver as propostas"><button id="vList" aria-pressed="true">Ver em lista</button><button id="vMap" aria-pressed="false">Ver no mapa</button></div>
+  </div>
+  <div class="mapwrap" id="mapbox" hidden>
+   <div class="fig2" aria-label="Mapa de Araguaína com as propostas por bairro"><svg id="bmap"></svg></div>
+   <p class="mapnote" id="mapNote"></p>
+  </div>
+  <ul class="list" id="list"></ul>
+  <button class="more" id="more">Mostrar mais</button>
+ </div>
+</section>
+
+<section class="band" style="background:var(--card)" id="repetidos">
+ <div class="wrap">
+  <h2>O problema que não some</h2>
+  <p class="lead">Quando o mesmo pedido volta várias vezes para a mesma rua, o problema continua lá. O site da Câmara não junta isso: aqui os pedidos são cruzados por rua, bairro e assunto.</p>
+  <div class="reps" id="reps"></div>
+  <button class="more" id="moreReps">Mostrar mais ruas</button>
+  <p class="note">Pedido repetido não prova que a Prefeitura ignorou: pode ser outro trecho da mesma rua, ou o mesmo vereador reforçando o pedido. Abra o cartão e leia.</p>
+ </div>
+</section>
+
+<section class="band" id="grupos">
+ <div class="wrap">
+  <h2 id="gTitle">Homenagem ou trabalho?</h2>
+  <p class="lead">Toque em um grupo para ler as propostas dele na busca acima.</p>
+  <div class="split" id="split" aria-hidden="true"></div>
+  <div class="groups" id="groups"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--card)" id="vereadores">
+ <div class="wrap">
+  <h2>Um por um</h2>
+  <p class="lead" id="vLead">Cada crachá soma o que o vereador assinou desde 2025. Toque em um número para ler as propostas.</p>
+  <div class="tools">
+   <input id="vq" type="search" placeholder="Buscar por nome" aria-label="Buscar vereador por nome">
+   <select id="vp" aria-label="Partido"><option value="">Todos os partidos</option></select>
+   <select id="vo" aria-label="Ordenar">
+    <option value="tot">Mais propostas</option>
+    <option value="nome">Nome (A–Z)</option>
+    <option value="g3">Mais propostas de lei</option>
+    <option value="g2">Mais homenagens</option>
+    <option value="g0">Mais pedidos nos bairros</option>
+   </select>
+  </div>
+  <div class="cards" id="cards"></div>
+ </div>
+</section>
+</main>
+
+<footer class="band foot">
+ <div class="wrap cols">
+  <div>
+   <h3>De onde vêm os números</h3>
+   <p>Propostas: sistema público de processos da Câmara Municipal de Araguaína (<a href="https://araguaina.n2gov.com.br/processos/materias">araguaina.n2gov.com.br</a>), mandato 2025–2028. Cada proposta abre na página oficial.</p>
+   <p>Salário: R$ 18.128,02 brutos por mês, valor da folha de novembro de 2026 no <a href="https://acessoainformacao.araguaina.to.leg.br/cidadao/transparencia/folhas">Portal da Transparência da Câmara</a>. O contador é uma estimativa: 19 cadeiras × esse valor desde 1º de janeiro de 2025, sem 13º.</p>
+  </div>
+  <div>
+   <h3>Como contamos</h3>
+   <p>Requerimentos e indicações de serviço na rua viram “pedidos nos bairros”; os que pedem informação, ou apelam a deputados e ao Estado, viram “perguntas e cobranças”. Moções, títulos, sessões solenes e nomes de rua são “homenagens”. Projetos de lei, de lei complementar, de resolução e de decreto que criam regra são “propostas de lei”.</p>
+   <p>Bairro, rua e assunto saem do texto da ementa, por regra automática. Pode haver erro: confira na página oficial.</p>
+  </div>
+ </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('pt-BR');
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const GDESC=['Tapar buraco, sinalizar, podar, trocar lâmpada. É um pedido: a Prefeitura decide se faz.','Pedidos de informação à Prefeitura e apelos a deputados, ao Estado e a outros órgãos.','Moções de aplauso e de pesar, títulos de cidadão, sessões solenes, nomes de rua e datas.','Projetos que criam regra, programa ou obrigação na cidade.','Moções de apoio ou repúdio, emendas e utilidade pública.'];
+const GCOL=['var(--g0)','#3d7be0','#ffc20e','#c4281c','#8a97ad'];
+let D=null,M={linhas:{},bairros:{}},V={},state={q:'',v:'',g:-1,n:12},repN=9;
+
+const fresh=s=>{const d=new Date(s);const h=Math.max(1,Math.round((Date.now()-d)/36e5));return 'Dados conferidos na Câmara há '+(h<48?h+(h===1?' hora':' horas'):Math.round(h/24)+' dias');};
+const initials=n=>n.split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('').toUpperCase()||n[0];
+const short=n=>n.length>26?n.split(' ').slice(0,3).join(' '):n;
+
+function money(){
+ const [y,m,d]=D.posse.split('-').map(Number);const start=new Date(y,m-1,d).getTime();
+ const perMs=D.cadeiras*D.salario*12/(365.25*864e5);
+ const tick=()=>{$('#money').textContent=(Math.max(0,Date.now()-start)*perMs).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});};
+ tick();setInterval(tick,120);
+ $('#moneyNote').textContent='e subindo agora. Estimativa: '+D.cadeiras+' salários de '+D.salario.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por mês desde 1º de janeiro de 2025';
+}
+
+function stats(){
+ const c=[0,0,0,0,0];D.itens.forEach(i=>c[i[5]]++);
+ $('#stats').innerHTML=[[D.itens.length,'propostas até agora'],[c[0],'pedidos nos bairros'],[c[2],'homenagens'],[c[3],'propostas de lei']].map(([n,t])=>`<div><div class="num">${fmt(n)}</div><span>${t}</span></div>`).join('');
+}
+
+const chave=n=>{let k=norm(n).trim(),o;do{o=k;k=k.replace(/^(setor|bairro|residencial|loteamento|parque|conjunto|distrito)\s+/,'').replace(/^(da|de|do|dos|das)\s+/,'');}while(k!==o);return k==='centro'?'central':k;};
+const LUG={};const lugar=b=>{if(b in LUG)return LUG[b];const k=chave(b),base=k.replace(/\s+(\d+|i{1,3}|iv|v)(a| etapa)?$/,'').replace(/\s+\d+a etapa$/,'');
+ const c=[k,base,k+' i',base+' i','vila '+k,'vila '+base,k.replace(/^jardim\s+/,''),'jardim '+k,'jardins '+k.replace(/^jardim\s+/,''),k+'m'];
+ for(const x of c){const p=M.bairros[x];if(p)return LUG[b]=p;}return LUG[b]=null;};
+function radar(){
+ const s=$('#radar'),cnt={},pos={};D.itens.forEach(i=>{if(i[7])cnt[i[7]]=(cnt[i[7]]||0)+1});
+ Object.keys(cnt).forEach(b=>{const p=lugar(b);if(p)pos[b]=p;});
+ const top=Object.entries(cnt).filter(([b])=>pos[b]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ const go=b=>{setQ(b);$('#explorar').scrollIntoView({behavior:'smooth'});};
+ $('#legend').innerHTML=top.map(([b,n])=>`<li data-b="${esc(b)}"><span>${esc(b)}</span><b>${fmt(n)}</b></li>`).join('');
+ $('#legend').querySelectorAll('li').forEach(g=>g.addEventListener('click',()=>go(g.dataset.b)));
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight,cx=W/2,cy=H/2,R=Math.min(W,H)/2-8;if(R<40)return;
+  const k=2*R/1000,X=v=>cx+(v-500)*k,Y=v=>cy+(v-500)*k,L=M.linhas;
+  const line=(d,cls,w,o)=>d?`<path class="${cls}" d="${d}" stroke-width="${w}" stroke-opacity="${o}"/>`:'';
+  const rings=[.25,.5,.75,1].map(f=>`<circle cx="${cx}" cy="${cy}" r="${R*f}" fill="none" stroke="#ffffff40"/>`).join('');
+  const sz=Math.max(11,R*.065);
+  const blips=top.map(([b,n],i)=>{const x=X(pos[b][0]),y=Y(pos[b][1]);
+   return `<g class="blip" data-b="${esc(b)}" style="cursor:pointer"><title>${esc(b)}: ${n} propostas</title><circle cx="${x}" cy="${y}" r="${sz+5}" fill="#ffc20e40"/><circle cx="${x}" cy="${y}" r="${sz}" fill="#ffc20e" stroke="#5c0710" stroke-width="1.5"/><text x="${x}" y="${y+4.5}" text-anchor="middle" class="rk">${i+1}</text></g>`}).join('');
+  s.innerHTML=`<defs><radialGradient id="rg"><stop offset="0" stop-color="#d42a2a"/><stop offset=".7" stop-color="#a5121c"/><stop offset="1" stop-color="#6e0911"/></radialGradient><linearGradient id="sw" x1="0" x2="1"><stop offset="0" stop-color="#ffc20e" stop-opacity="0"/><stop offset="1" stop-color="#ffc20e" stop-opacity=".5"/></linearGradient><clipPath id="cl"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs>
+   <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rg)"/>
+   <g clip-path="url(#cl)"><g transform="translate(${cx-R},${cy-R}) scale(${k})">${line(L.s,'water',1.2,.55)}${line(L.r,'water',3,.85)}${line(L.d,'road',.7,.3)}${line(L.c,'road',1,.45)}${line(L.b,'road',1.6,.65)}${line(L.a,'road',2.6,.9)}</g>
+   <g class="sweep"><path d="M${cx},${cy} L${cx+R},${cy} A${R},${R} 0 0 0 ${cx+R*Math.cos(-.7)},${cy+R*Math.sin(-.7)} Z" fill="url(#sw)"/></g></g>
+   ${rings}<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#ffc20e" stroke-width="2"/>${blips}`;
+  s.querySelectorAll('.blip').forEach(g=>g.addEventListener('click',()=>go(g.dataset.b)));
+ };
+ const ro=new ResizeObserver(draw);ro.observe(s);
+}
+
+function filtered(){
+ const q=norm(state.q.trim());
+ return D.itens.filter(i=>(state.g<0||i[5]===state.g)&&(!state.v||i[9].includes(+state.v))&&(!q||norm(i[4]+' '+i[7]+' '+i[8]).includes(q)));
+}
+function itemHTML(i){
+ const who=i[9].map(a=>V[a]?esc(V[a].nome):'').join(', ');
+ return `<li class="item"><p>${esc(i[4])}</p><div class="meta"><span class="tag">${esc(D.grupos[i[5]])}</span>${i[6]>=0?`<span class="tag">${esc(D.temas[i[6]])}</span>`:''}${i[7]?`<span>${esc(i[7])}</span>`:''}<span>${esc(i[1])} ${esc(i[2])}/${esc(i[3])}</span><span>${who}</span><a href="https://araguaina.n2gov.com.br/processo/${encodeURIComponent(i[0])}" target="_blank" rel="noopener">Abrir na Câmara</a></div></li>`;
+}
+function rows(el,entries,total){
+ const max=entries[0]?.[1]||1;
+ el.innerHTML=entries.length?entries.map(([n,c])=>`<li><span>${esc(n)}</span><b>${fmt(c)}</b><span class="bar"><i style="width:${(c/max*100).toFixed(1)}%"></i></span></li>`).join(''):'<li><span class="k">Nada encontrado</span></li>';
+}
+function render(){
+ const L=filtered(),cv={},ct={};
+ L.forEach(i=>{i[9].forEach(a=>cv[a]=(cv[a]||0)+1);if(i[6]>=0)ct[i[6]]=(ct[i[6]]||0)+1});
+ $('#tot').textContent=fmt(L.length);
+ const where=state.q.trim()?`com “${state.q.trim()}”`:'para a cidade inteira';
+ $('#totLabel').textContent=(state.g<0?'propostas':D.grupos[state.g].toLowerCase())+' '+where;
+ $('#totSub').textContent=state.v&&V[state.v]?'assinadas por '+V[state.v].nome:'desde 1º de janeiro de 2025';
+ rows($('#topV'),Object.entries(cv).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([a,c])=>[V[a]?`${V[a].nome}, ${V[a].partido}`:'',c]));
+ rows($('#topT'),Object.entries(ct).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([t,c])=>[D.temas[t],c]));
+ $('#list').innerHTML=L.length?L.slice(0,state.n).map(itemHTML).join(''):'<li class="item"><p>Nenhuma proposta encontrada. Tente outra grafia do bairro ou da rua.</p></li>';
+ const rest=L.length-state.n;$('#more').hidden=rest<=0||view==='mapa';
+ $('#list').hidden=view==='mapa';$('#mapbox').hidden=view!=='mapa';
+ $('#vList').setAttribute('aria-pressed',String(view!=='mapa'));$('#vMap').setAttribute('aria-pressed',String(view==='mapa'));
+ $('#lTitle').textContent=view==='mapa'?'Onde ficam essas propostas':'As propostas mais recentes';
+ lastL=L;if(view==='mapa')drawMap();$('#more').textContent=`Mostrar mais (${fmt(rest)} na fila)`;
+ document.querySelectorAll('#gchips .chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.g===state.g)));
+ document.querySelectorAll('#bchips .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.b===state.q)));
+ document.querySelectorAll('.g').forEach(g=>g.classList.toggle('on',+g.dataset.g===state.g));
+}
+function setQ(q){state.q=q;$('#q').value=q;state.n=12;render();}
+let view='lista',lastL=[],box=null;
+function drawMap(){
+ const s=$('#bmap'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+ if(!box){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;D.itens.forEach(i=>{const p=i[7]&&lugar(i[7]);if(p){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}});box=[x0-50,y0-50,x1+50,y1+50];}
+ const [x0,y0,x1,y1]=box,k=Math.min(W/(x1-x0),H/(y1-y0)),ox=(W-(x1-x0)*k)/2-x0*k,oy=(H-(y1-y0)*k)/2-y0*k;
+ const cnt={};let semB=0,fora=0;lastL.forEach(i=>{if(!i[7]){semB++;return;}if(lugar(i[7]))cnt[i[7]]=(cnt[i[7]]||0)+1;else fora++;});
+ const E=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),max=E[0]?.[1]||1,L=M.linhas;
+ const line=(d,c,w,o)=>d?`<path class="${c}" d="${d}" stroke-width="${w}" stroke-opacity="${o}"/>`:'';
+ const pos=b=>{const p=lugar(b);return [ox+p[0]*k,oy+p[1]*k];};
+ const rad=n=>4+Math.max(W,480)/40*Math.sqrt(n/max);
+ const bubs=[...E].reverse().map(([b,n])=>{const [x,y]=pos(b);return `<g class="bub${b===state.q?' sel':''}" data-b="${esc(b)}" tabindex="0" role="button" aria-label="${esc(b)}: ${n} propostas"><title>${esc(b)}: ${fmt(n)} propostas</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad(n).toFixed(1)}"/></g>`}).join('');
+ const boxes=[],labs=[];
+ for(const [b,n] of E.slice(0,14)){const [x,y]=pos(b),t=b.replace(/^Setor /,'')+' '+fmt(n),w=t.length*7.4,r=rad(n),lx=x+r+4,ly=y+4;
+  const bb=[lx,ly-12,lx+w,ly+4];if(bb[2]>W-2||boxes.some(o=>!(bb[2]<o[0]||bb[0]>o[2]||bb[3]<o[1]||bb[1]>o[3])))continue;
+  boxes.push(bb);labs.push(`<text class="ml" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${esc(t)}</text>`);}
+ s.innerHTML=`<g transform="translate(${ox},${oy}) scale(${k})">${line(L.s,'water',1,.5)}${line(L.r,'water',2.5,.8)}${line(L.d,'road',.6,.25)}${line(L.c,'road',.9,.35)}${line(L.b,'road',1.4,.5)}${line(L.a,'road',2.4,.7)}</g>${bubs}${labs.join('')}`;
+ const tot=lastL.length;
+ $('#mapNote').textContent=tot?`O tamanho do círculo é o número de propostas. ${fmt(tot-semB-fora)} de ${fmt(tot)} aparecem no mapa${semB?`; ${fmt(semB)} não citam bairro, como homenagens e leis para a cidade toda`:''}${fora?`; ${fmt(fora)} citam um bairro que o mapa ainda não tem`:''}. Toque em um bairro para ler as propostas dele.`:'Nenhuma proposta com esse filtro.';
+}
+{
+ const pick=b=>{setQ(b);view='lista';render();$('#lTitle').scrollIntoView({behavior:'smooth'});};
+ $('#bmap').addEventListener('click',e=>{const g=e.target.closest('.bub');if(g)pick(g.dataset.b);});
+ $('#bmap').addEventListener('keydown',e=>{const g=e.target.closest('.bub');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.b);}});
+ $('#vList').addEventListener('click',()=>{view='lista';render();});
+ $('#vMap').addEventListener('click',()=>{view='mapa';render();});
+ const mro=new ResizeObserver(()=>{if(view==='mapa'&&D)drawMap();});mro.observe($('#bmap'));
+}
+
+function reps(){
+ const R=D.repetidos;
+ $('#reps').innerHTML=R.slice(0,repN).map((r,k)=>`<article class="rep"><div class="num">${r.ids.length}<small>vezes</small></div><h3>${esc(r.rua)}</h3><div class="meta">${r.bairro?`<span>${esc(r.bairro)}</span>`:''}<span class="tag">${esc(D.temas[r.tema])}</span></div><div class="meta"><span>${r.autores} ${r.autores>1?'vereadores pediram':'vereador pediu'}</span><span>${r.anos.join(' e ')}</span></div><div class="open" id="ro${k}" hidden></div><button data-k="${k}">Ver pedidos</button></article>`).join('');
+ $('#moreReps').hidden=repN>=R.length;$('#moreReps').textContent=`Mostrar mais ruas (${R.length-repN} na fila)`;
+}
+$('#reps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k,box=$('#ro'+k),r=D.repetidos[k];
+ if(box.hidden){const byId=new Map(D.itens.map(i=>[i[0],i]));box.innerHTML='<ul>'+r.ids.map(id=>{const i=byId.get(id);return `<li><a href="https://araguaina.n2gov.com.br/processo/${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(i[1])} ${esc(i[2])}/${esc(i[3])}</a>, ${esc(i[9].map(a=>V[a]?.nome||'').join(', '))}</li>`}).join('')+'</ul>';box.hidden=false;b.textContent='Fechar';}
+ else{box.hidden=true;b.textContent='Ver pedidos';}});
+$('#moreReps').addEventListener('click',()=>{repN+=9;reps();});
+
+function groups(){
+ const c=[0,0,0,0,0];D.itens.forEach(i=>c[i[5]]++);const T=D.itens.length;
+ $('#split').innerHTML=c.map((n,k)=>`<i style="width:${n/T*100}%;background:${GCOL[k]}"></i>`).join('');
+ const ratio=(c[2]/Math.max(1,c[3])).toFixed(1).replace('.',',');
+ $('#gTitle').textContent=`Para cada proposta de lei, ${ratio} homenagens`;
+ $('#groups').innerHTML=c.map((n,k)=>`<button class="g" data-g="${k}"><span class="num" style="color:${k===2?'inherit':GCOL[k]}">${fmt(n)}</span><strong>${esc(D.grupos[k])}</strong><span>${GDESC[k]}</span></button>`).join('');
+ $('#gchips').innerHTML=`<button class="chip" data-g="-1">Todos os tipos</button>`+D.grupos.map((g,k)=>`<button class="chip" data-g="${k}">${esc(g)}</button>`).join('');
+}
+$('#groups').addEventListener('click',e=>{const b=e.target.closest('.g');if(!b)return;state.g=+b.dataset.g;state.n=12;render();$('#explorar').scrollIntoView({behavior:'smooth'});});
+$('#gchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;state.g=+b.dataset.g;state.n=12;render();});
+$('#bchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;setQ(state.q===b.dataset.b?'':b.dataset.b);});
+
+function cards(){
+ const q=norm($('#vq').value),p=$('#vp').value,o=$('#vo').value;
+ let L=D.vereadores.filter(v=>(!q||norm(v.nome).includes(q))&&(!p||v.partido===p));
+ L.sort((a,b)=>o==='nome'?a.nome.localeCompare(b.nome,'pt-BR'):o==='tot'?b.tot-a.tot:b.g[+o[1]]-a.g[+o[1]]);
+ $('#cards').innerHTML=L.map(v=>`<article class="vc"><header><div class="av">${v.foto?`<img src="${esc(v.foto)}" alt="Foto de ${esc(v.nome)}" loading="lazy" width="64" height="64">`:esc(initials(v.nome))}</div><div><h3>${esc(v.nome)}</h3><span>${esc(v.partido||'sem partido informado')}</span></div></header><div class="body"><div class="tot"><span class="num">${fmt(v.tot)}</span><span class="k">propostas desde 2025</span></div><div class="split" style="margin:2px 0 6px;height:10px">${v.g.map((n,k)=>`<i style="width:${n/Math.max(1,v.tot)*100}%;background:${GCOL[k]}"></i>`).join('')}</div>${v.g.map((n,k)=>`<button class="row" data-v="${v.id}" data-g="${k}"><span>${esc(D.grupos[k])}</span><b>${fmt(n)}</b></button>`).join('')}</div></article>`).join('')||'<p>Nenhum vereador com esse filtro.</p>';
+}
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('button.row');if(!b)return;state.v=b.dataset.v;state.g=+b.dataset.g;state.q='';$('#q').value='';$('#fv').value=state.v;state.n=12;render();$('#explorar').scrollIntoView({behavior:'smooth'});});
+['#vq','#vp','#vo'].forEach(s=>$(s).addEventListener('input',cards));
+
+let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{state.q=e.target.value;state.n=12;render();},150);});
+$('#fv').addEventListener('change',e=>{state.v=e.target.value;state.n=12;render();});
+$('#more').addEventListener('click',()=>{state.n+=12;render();});
+$('#clear').addEventListener('click',()=>{state={q:'',v:'',g:-1,n:12};$('#q').value='';$('#fv').value='';render();});
+
+async function load(){
+ const r=await fetch('dados.json');const reader=r.body.getReader();const parts=[];let got=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;$('#load').textContent=`Baixando as propostas… ${(got/1048576).toFixed(1)} MB`;}
+ const blob=new Blob(parts);D=JSON.parse(await blob.text());
+ try{M=await (await fetch('mapa.json')).json();}catch(e){}
+ D.vereadores.forEach(v=>{v.g=[0,0,0,0,0];v.tot=0;V[v.id]=v;});
+ D.itens.forEach(i=>i[9].forEach(a=>{if(V[a]){V[a].g[i[5]]++;V[a].tot++;}}));
+ $('#fresh').textContent=fresh(D.coletado_em);
+ $('#load').textContent='';$('#load').hidden=true;
+ const vs=[...D.vereadores].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+ $('#fv').insertAdjacentHTML('beforeend',vs.map(v=>`<option value="${v.id}">${esc(v.nome)}</option>`).join(''));
+ $('#vp').insertAdjacentHTML('beforeend',[...new Set(vs.map(v=>v.partido).filter(Boolean))].sort().map(p=>`<option>${esc(p)}</option>`).join(''));
+ $('#vLead').textContent=`São ${D.vereadores.length} nomes: os 19 titulares e os suplentes que assumiram e assinaram propostas desde 2025. Toque em um número para ler as propostas.`;
+ const cnt={};D.itens.forEach(i=>{if(i[7])cnt[i[7]]=(cnt[i[7]]||0)+1});
+ $('#bchips').innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([b])=>`<button class="chip" data-b="${esc(b)}">${esc(b)}</button>`).join('');
+ money();stats();radar();groups();reps();cards();render();
+}
+load().catch(()=>{$('#load').textContent='Não foi possível carregar os dados. Recarregue a página.';});
+}
+</script>
+</body>
+</html>
