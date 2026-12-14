@@ -44,9 +44,9 @@ EMENDAS = {"EM", "EA", "ESUP", "ESUB", "ELOA"}
 
 PEQUENAS = {"DE", "DA", "DO", "DOS", "DAS", "E"}
 ROMANOS = {"I", "II", "III", "IV", "V", "VI"}
-PARA = r"(?=,|\.|;|:|\(|\)| - | – | EM ARAGU| ARAGUA[IÍ]NA ?[-–/]| NESTA| NESTE| DESTA| DESTE| NO MUNIC| PR[OÓ]XIMO| ENTRE | ESQUINA| COM A | COM O | COM RUA| QUADRA| QD| LOTE| N[º°] | NA RUA| NA AV| NO SETOR| NO BAIRRO| VISANDO| PARA | ONDE | QUE | A FIM| AFIM| CONFORME| BEM COMO| E NA | E NO |$)"
+PARA = r"(?=,|\.|;|:|\(|\)| - | – | EM ARAGU| ARAGUA[IÍ]NA ?[-–/]| NESTA| NESTE| DESTA| DESTE| NO MUNIC| PR[OÓ]XIMO| ENTRE | ESQUINA| COM A | COM O | COM RUA| QUADRA| QD| LOTE| N[º°] | NA RUA| NA AV| NO SETOR| NO BAIRRO| VISANDO| PARA | ONDE | QUE | A FIM| AFIM| CONFORME| BEM COMO| E NA | E NO | EM NOSSA CIDADE| EM FRENTE| NO CRUZAMENTO| CRUZAMENTO| NA LATERAL| DO LADO| AO LADO| COM AVENIDA| COM AV| LOCALIZAD| EM AMBOS| ENTE A| EQUINA| FRENTE AO| FRENTE A | NA DIVISA| DIVISA| AO SETOR| AO BAIRRO| E A | E À | NAS PROXIMIDADES| NO DIA| NO DISTRITO| NO PER[IÍ]METRO| NO TRECHO| INTERLIGANDO| IN[IÍ]CIO|$)"
 BAIRRO_RE = re.compile(r"\b(SETOR|BAIRRO|JARDIM|VILA|LOTEAMENTO|RESIDENCIAL|CONJUNTO|POVOADO|DISTRITO|CHÁCARAS?)\s+(.{2,45}?)" + PARA)
-RUA_RE = re.compile(r"\b(RUA|AVENIDA|AV\.|ALAMEDA|TRAVESSA|RODOVIA|ESTRADA|VIELA)\s+(.{1,45}?)" + PARA)
+RUA_RE = re.compile(r"\b(RUA|AVENIDA|AV\.|ALAMEDA|TRAVESSA|RODOVIA|ESTRADA|VIELA)\s+(?:NA RUA\s+)?(.{1,45}?)" + PARA[:-1] + r"| SETOR | BAIRRO )")
 
 
 def sem_acento(s):
@@ -70,9 +70,11 @@ def titulo(s):
 def limpa_nome(tipo, nome):
     nome = re.sub(r"\s+", " ", nome).strip(" .,-–\"'")
     nome = re.sub(r"^(DE|DO|DA|DENOMINAD[OA])\s+", "", nome)
+    if re.match(r"(E|NA|NO|EM|AO) ", nome):
+        return None
     if not nome or len(nome) < 2 or re.fullmatch(r"[\d ]+", nome) and tipo in ("SETOR", "BAIRRO"):
         return None
-    if nome in {"PÚBLICO", "PUBLICO", "MUNICIPAL", "INDUSTRIAL"} and tipo == "SETOR":
+    if nome in {"PÚBLICO", "PUBLICO", "MUNICIPAL", "INDUSTRIAL", "ESQUINA"}:
         return None
     prefixo = {"BAIRRO": ""}.get(tipo, tipo + " ")
     return titulo(prefixo + nome)
@@ -92,7 +94,7 @@ def acha_rua(txt):
     nome = re.sub(r"^(RUA|AVENIDA|ALAMEDA|TRAVESSA)\s+", "", nome) if tipo == "RUA" and re.match(r"(ALAMEDA|TRAVESSA|AVENIDA)\s", nome) else nome
     if re.match(r"(ALAMEDA|TRAVESSA|AVENIDA)\s", m.group(2)) and tipo == "RUA":
         tipo = m.group(2).split()[0]
-    if len(nome) < 1:
+    if len(nome) < 1 or re.match(r"(LOCALIZAD|NA |NO |EM |E )", nome):
         return None
     return titulo(tipo + " " + nome)
 
@@ -158,7 +160,10 @@ def main():
     # Junta grafias do mesmo lugar (acento, "Setor"/"Bairro" na frente).
     def chave(n):
         n = sem_acento(n).lower()
-        return re.sub(r"^(setor|bairro)\s+", "", n)
+        if n.startswith(("rua ", "avenida ", "alameda ", "travessa ", "rodovia ", "estrada ", "viela ")):
+            return n
+        n = re.sub(r"^((setor|bairro|loteamento|residencial)\s+)+", "", n)
+        return {"centro": "central"}.get(n, n)
     for col in (7, 8):
         formas = defaultdict(Counter)
         for it in itens:
