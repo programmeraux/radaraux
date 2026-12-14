@@ -44,7 +44,7 @@ EMENDAS = {"EM", "EA", "ESUP", "ESUB", "ELOA"}
 
 PEQUENAS = {"DE", "DA", "DO", "DOS", "DAS", "E"}
 ROMANOS = {"I", "II", "III", "IV", "V", "VI"}
-PARA = r"(?=,|\.|;|:|\(|\)| - | – | EM ARAGU| ARAGUA[IÍ]NA ?[-–/]| NESTA| NESTE| DESTA| DESTE| NO MUNIC| PR[OÓ]XIMO| ENTRE | ESQUINA| COM A | COM O | COM RUA| QUADRA| QD| LOTE| N[º°] | NA RUA| NA AV| NO SETOR| NO BAIRRO| VISANDO| PARA | ONDE | QUE | A FIM| AFIM| CONFORME| BEM COMO| E NA | E NO | EM NOSSA CIDADE| EM FRENTE| NO CRUZAMENTO| CRUZAMENTO| NA LATERAL| DO LADO| AO LADO| COM AVENIDA| COM AV| LOCALIZAD| EM AMBOS| ENTE A| EQUINA| FRENTE AO| FRENTE A | NA DIVISA| DIVISA| AO SETOR| AO BAIRRO| E A | E À | NAS PROXIMIDADES| NO DIA| NO DISTRITO| NO PER[IÍ]METRO| NO TRECHO| INTERLIGANDO| IN[IÍ]CIO|$)"
+PARA = r"(?=,|\.|;|:|\(|\)| - | – | EM ARAGU| ARAGUA[IÍ]NA ?[-–/]| NESTA| NESTE| DESTA| DESTE| NO MUNIC| PR[OÓ]XIMO| ENTRE | ESQUINA| COM A | COM O | COM RUA| QUADRA| QD| LOTE| N[º°] | NA RUA| NA AV| NO SETOR| NO BAIRRO| VISANDO| PARA | ONDE | QUE | A FIM| AFIM| CONFORME| BEM COMO| E NA | E NO | EM NOSSA CIDADE| DE NOSSA CIDADE| NO CENTRO| NA CIDADE| MUNIC[IÍ]PIO DE| DE ARAGUA[IÍ]NA| EM FRENTE| NO CRUZAMENTO| CRUZAMENTO| NA LATERAL| DO LADO| AO LADO| COM AVENIDA| COM AV| LOCALIZAD| EM AMBOS| ENTE A| EQUINA| FRENTE AO| FRENTE A | NA DIVISA| DIVISA| AO SETOR| AO BAIRRO| E A | E À | NAS PROXIMIDADES| NO DIA| NO DISTRITO| NO PER[IÍ]METRO| NO TRECHO| INTERLIGANDO| IN[IÍ]CIO|$)"
 BAIRRO_RE = re.compile(r"\b(SETOR|BAIRRO|JARDIM|VILA|LOTEAMENTO|RESIDENCIAL|CONJUNTO|POVOADO|DISTRITO|CHÁCARAS?)\s+(.{2,45}?)" + PARA)
 RUA_RE = re.compile(r"\b(RUA|AVENIDA|AV\.|ALAMEDA|TRAVESSA|RODOVIA|ESTRADA|VIELA)\s+(?:NA RUA\s+)?(.{1,45}?)" + PARA[:-1] + r"| SETOR | BAIRRO )")
 
@@ -70,6 +70,10 @@ def titulo(s):
 def limpa_nome(tipo, nome):
     nome = re.sub(r"\s+", " ", nome).strip(" .,-–\"'")
     nome = re.sub(r"^(DE|DO|DA|DENOMINAD[OA])\s+", "", nome)
+    nome = re.sub(r"(\s+(DE|DO|DA|DOS|DAS|E|NO|NA))+$", "", nome)
+    # "Tocantins Centro", "Senador Centro": o bairro é o primeiro nome
+    if tipo in ("SETOR", "BAIRRO") and " " in nome:
+        nome = re.sub(r" CENTRO$", "", nome)
     if re.match(r"(E|NA|NO|EM|AO) ", nome):
         return None
     if not nome or len(nome) < 2 or re.fullmatch(r"[\d ]+", nome) and tipo in ("SETOR", "BAIRRO"):
@@ -91,10 +95,11 @@ def acha_rua(txt):
         return None
     tipo = {"AV.": "AVENIDA"}.get(m.group(1), m.group(1))
     nome = re.sub(r"\s+", " ", m.group(2)).strip(" .,-–\"'")
+    nome = re.sub(r"(\s+(DE|DO|DA|DOS|DAS|E|NO|NA))+$", "", nome)
     nome = re.sub(r"^(RUA|AVENIDA|ALAMEDA|TRAVESSA)\s+", "", nome) if tipo == "RUA" and re.match(r"(ALAMEDA|TRAVESSA|AVENIDA)\s", nome) else nome
     if re.match(r"(ALAMEDA|TRAVESSA|AVENIDA)\s", m.group(2)) and tipo == "RUA":
         tipo = m.group(2).split()[0]
-    if len(nome) < 1 or re.match(r"(LOCALIZAD|NA |NO |EM |E )", nome):
+    if len(nome) < 1 or re.match(r"(LOCALIZAD|NA |NO |EM |E )", nome) or nome in ("NA", "NO", "EM", "E"):
         return None
     return titulo(tipo + " " + nome)
 
