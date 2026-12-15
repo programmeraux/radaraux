@@ -50,6 +50,21 @@ jobs:
           sys.exit(0 if n >= 5000 else 'Poucas propostas; nada foi publicado.')
           "
 
+      - name: Gerar o sitemap para o Google
+        run: |
+          cat > site/sitemap.xml <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+            <url>
+              <loc>https://programmeraux.github.io/radaraux/</loc>
+              <lastmod>$(date +%Y-%m-%d)</lastmod>
+              <changefreq>daily</changefreq>
+            </url>
+          </urlset>
+          EOF
+          sed -i 's/^          //' site/sitemap.xml
+          cat site/sitemap.xml
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
